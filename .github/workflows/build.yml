@@ -1,0 +1,48 @@
+name: Build Aalam Game Engine (Android)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      SCONS_CACHE: ${{ github.workspace }}/.scons_cache
+      SCONS_CACHE_LIMIT: 4096
+    steps:
+      - name: Godot source
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: 4.8-stable
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install SCons
+        run: pip install scons
+
+      - name: Build cache
+        uses: actions/cache@v4
+        with:
+          path: .scons_cache
+          key: godot-4.8-arm64-${{ github.run_id }}
+          restore-keys: godot-4.8-arm64-
+
+      - name: Build engine (arm64)
+        run: >
+          scons platform=android target=template_release arch=arm64
+          production=yes swappy=no generate_android_binaries=yes
+
+      - name: Upload engine
+        uses: actions/upload-artifact@v4
+        with:
+          name: aalam-game-engine
+          path: bin/
