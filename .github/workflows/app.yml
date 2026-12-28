@@ -57,7 +57,10 @@ jobs:
                   targetCompatibility JavaVersion.VERSION_17
               }
           }
-          dependencies { implementation 'org.godotengine:godot:4.8.0.stable' }
+          dependencies {
+              implementation 'org.godotengine:godot:4.8.0.stable'
+              implementation 'androidx.fragment:fragment:1.8.6'
+          }
           EOF
 
           cat > app/src/main/AndroidManifest.xml <<'EOF'
