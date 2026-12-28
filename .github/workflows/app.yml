@@ -19,7 +19,7 @@ jobs:
       - name: Create app files
         run: |
           mkdir -p engine/app/src/main/java/com/aalamstudio/engine engine/app/src/main/assets
-          cp debug.keystore engine/app/
+          cp app/debug.keystore engine/app/
           cd engine
 
           cat > settings.gradle <<'EOF'
