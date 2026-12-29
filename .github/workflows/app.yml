@@ -281,6 +281,7 @@ jobs:
                   var model := load_model(item.get("file", ""))
                   if model:
                       model.position = pos
+                      model.rotation_degrees = vec(item.get("rotation"), Vector3.ZERO)
                       model.scale = size
                       world.add_child(model)
                       play(find_anim(model), [item.get("animation", "")])
@@ -321,6 +322,7 @@ jobs:
               else:
                   body = StaticBody3D.new()
               body.position = pos
+              body.rotation_degrees = vec(item.get("rotation"), Vector3.ZERO)
               body.add_child(view)
               body.add_child(col)
               world.add_child(body)
