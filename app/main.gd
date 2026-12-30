@@ -15,6 +15,9 @@ var joy_id := -1
 var jump_id := -1
 var joy := Vector2.ZERO
 var jump := false
+var sun: DirectionalLight3D
+var movers := []
+var clock := 0.0
 
 func _ready():
     var env := Environment.new()
@@ -30,6 +33,7 @@ func _ready():
     light.rotation_degrees = Vector3(-50, -30, 0)
     light.shadow_enabled = true
     add_child(light)
+    sun = light
     add_child(world)
     add_child(cam)
     var layer := CanvasLayer.new()
@@ -112,6 +116,8 @@ func load_scene():
         child.queue_free()
     player = null
     player_anim = null
+    movers.clear()
+    apply_settings(data.get("settings", {}))
     if data.get("ground", true):
         add_object({"type": "plane", "position": [0, -0.5, 0], "size": [40, 1, 40], "color": "#4C7A4C"})
     for item in data.get("objects", []):
@@ -131,6 +137,7 @@ func add_object(item: Dictionary):
             model.rotation_degrees = vec(item.get("rotation"), Vector3.ZERO)
             model.scale = size
             world.add_child(model)
+            add_mover(item, model, model, Vector3.ONE)
             play(find_anim(model), [item.get("animation", "")])
         return
     var mesh: PrimitiveMesh
@@ -166,6 +173,11 @@ func add_object(item: Dictionary):
     var body: PhysicsBody3D
     if item.get("physics", "static") == "dynamic":
         body = RigidBody3D.new()
+        body.mass = max(float(item.get("mass", 1.0)), 0.01)
+        body.linear_damp = float(item.get("drag", 0.0))
+        body.angular_damp = float(item.get("angular_drag", 0.05))
+    elif item.has("keys"):
+        body = AnimatableBody3D.new()
     else:
         body = StaticBody3D.new()
     body.position = pos
@@ -173,6 +185,45 @@ func add_object(item: Dictionary):
     body.add_child(view)
     body.add_child(col)
     world.add_child(body)
+    if not body is RigidBody3D:
+        add_mover(item, body, view, size)
+
+func apply_settings(s: Dictionary):
+    Engine.max_fps = int(s.get("fps", "60"))
+    DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if s.get("vsync", true) else DisplayServer.VSYNC_DISABLED)
+    var high: bool = s.get("quality", "High") == "High"
+    get_viewport().msaa_3d = Viewport.MSAA_2X if high else Viewport.MSAA_DISABLED
+    sun.shadow_enabled = high
+
+func add_mover(item: Dictionary, node: Node3D, visual: Node3D, base: Vector3):
+    var keys: Dictionary = item.get("keys", {})
+    if keys.is_empty():
+        return
+    var times := keys.keys()
+    times.sort_custom(func(a, b): return float(a) < float(b))
+    movers.append({"node": node, "visual": visual, "base": base, "keys": keys, "times": times})
+
+func _process(delta):
+    clock = fmod(clock + delta, 2.0)
+    for m in movers:
+        if not is_instance_valid(m.node):
+            continue
+        var a: String = m.times[0]
+        var b: String = m.times[-1]
+        for t in m.times:
+            if float(t) <= clock:
+                a = t
+        for t in m.times:
+            if float(t) >= clock:
+                b = t
+                break
+        var span := float(b) - float(a)
+        var w := clampf((clock - float(a)) / span, 0.0, 1.0) if span > 0.0 else 0.0
+        var from: Dictionary = m.keys[a]
+        var to: Dictionary = m.keys[b]
+        m.node.position = vec(from.get("position")).lerp(vec(to.get("position")), w)
+        m.node.rotation_degrees = vec(from.get("rotation")).lerp(vec(to.get("rotation")), w)
+        m.visual.scale = vec(from.get("size")).lerp(vec(to.get("size")), w) / m.base
 
 func load_model(file: String) -> Node3D:
     var path := "res://models/" + file
