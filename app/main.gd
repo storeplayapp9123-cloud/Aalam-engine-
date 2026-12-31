@@ -276,6 +276,12 @@ func add_object(item: Dictionary):
     var view := MeshInstance3D.new()
     view.mesh = mesh
     view.material_override = mat
+    if str(item.get("shader", "")) != "":
+        var code := Shader.new()
+        code.code = item.shader
+        var custom := ShaderMaterial.new()
+        custom.shader = code
+        view.material_override = custom
     var col := CollisionShape3D.new()
     col.shape = shape
     if type == "plane":
