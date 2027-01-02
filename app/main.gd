@@ -6,6 +6,7 @@ var hud := Control.new()
 var last_text = null
 var player: CharacterBody3D
 var player_anim: AnimationPlayer
+var clips := {}
 var spawn := Vector3(0, 1, 3)
 var yaw := 0.0
 var pitch := 0.45
@@ -364,7 +365,13 @@ func play(anim: AnimationPlayer, wanted: Array):
         return
     var pick: String = names[0]
     for w in wanted:
-        var hits := Array(names).filter(func(n): return w != "" and n.to_lower().contains(w.to_lower()))
+        var key := str(w).to_lower()
+        if key == "":
+            continue
+        # pehle poora naam milao, nahi to naam ka hissa
+        var hits := Array(names).filter(func(n): return n.to_lower() == key)
+        if hits.is_empty():
+            hits = Array(names).filter(func(n): return n.to_lower().contains(key))
         if hits.size() > 0:
             pick = hits[0]
             break
@@ -388,6 +395,7 @@ func add_player(p: Dictionary):
         model.scale = vec(p.get("size"))
         player.add_child(model)
         player_anim = find_anim(model)
+        clips = p
     else:
         var view := MeshInstance3D.new()
         var body := CapsuleMesh.new()
@@ -447,11 +455,11 @@ func _physics_process(delta):
             player.position = spawn
             player.velocity = Vector3.ZERO
         if not player.is_on_floor():
-            play(player_anim, ["jump", "fall", "idle"])
+            play(player_anim, [clips.get("jump", ""), "Jump_Loop", "jump", "fall", "idle"])
         elif move.length() > 0.1:
-            play(player_anim, ["run", "walk"])
+            play(player_anim, [clips.get("walk", ""), "Walk_Loop", "run", "walk"])
         else:
-            play(player_anim, ["idle"])
+            play(player_anim, [clips.get("idle", ""), "Idle_Loop", "idle"])
         alive_time += delta
         chase(delta)
         if ui_mode != "none":
